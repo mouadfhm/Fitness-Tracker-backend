@@ -2,7 +2,7 @@
     <p><strong>L'essentiel</strong></p>
     <ul class="glance">
         <li>Nous collectons ce que vous saisissez dans l'application (votre profil, vos repas, vos séances et votre poids) pour qu'elle puisse suivre vos progrès.</li>
-        <li>Nous ne vendons jamais vos données, et vos données de santé et de sport ne servent jamais à la publicité. L'application Android affiche des annonces Google AdMob, qui utilise l'identifiant publicitaire de votre appareil (voir la section 6).</li>
+        <li>Nous ne vendons jamais vos données, et vos données de santé et de sport ne servent jamais à la publicité. L'application affiche des bannières publicitaires Google AdMob. Sur iPhone, Google ne peut utiliser votre identifiant publicitaire que si vous autorisez le suivi quand l'application vous le demande (voir la section 6).</li>
         <li>Vous pouvez supprimer votre compte et tout son contenu depuis l'application à tout moment. La suppression est définitive et immédiate.</li>
     </ul>
 </div>
@@ -105,9 +105,10 @@
     <p>Nous ne partageons des données qu'avec les services ci-dessous, et uniquement ce dont chacun a besoin pour fonctionner :</p>
     <h3>Google Firebase Cloud Messaging</h3>
     <p>Envoie les notifications push. Il reçoit l'identifiant push de votre appareil et le texte de chaque notification. Voir <a href="https://firebase.google.com/support/privacy" rel="noopener">les informations de confidentialité de Firebase</a>.</p>
-    <h3>Google AdMob (application Android uniquement)</h3>
-    <p>L'application Android affiche des bannières publicitaires Google AdMob, qui aident à financer l'application. Pour choisir, afficher et mesurer les annonces, le SDK publicitaire de Google collecte directement des informations sur votre appareil, comme son identifiant publicitaire, votre adresse IP, le modèle de l'appareil et vos interactions avec les annonces. Google peut s'en servir pour vous montrer des annonces personnalisées. Nous n'envoyons à AdMob aucune information sur votre compte, vos mensurations ou vos journaux. Voir <a href="https://policies.google.com/technologies/partner-sites?hl=fr" rel="noopener">comment Google utilise les données des applications qui utilisent ses services</a>.</p>
-    <p>Vous pouvez réinitialiser votre identifiant publicitaire ou désactiver la personnalisation des annonces dans les réglages de votre téléphone (<em>Paramètres → Google → Annonces</em> ou <em>Paramètres → Confidentialité → Annonces</em>, selon le téléphone). L'application iPhone n'affiche actuellement aucune annonce ; si cela change, elle vous demandera votre autorisation avant tout pistage.</p>
+    <h3>Google AdMob</h3>
+    <p>L'application affiche des bannières publicitaires Google AdMob, qui aident à financer l'application. Pour choisir, afficher et mesurer les annonces, le SDK publicitaire de Google collecte directement des informations sur votre appareil, comme son identifiant publicitaire, votre adresse IP, le modèle de l'appareil et vos interactions avec les annonces. Google peut s'en servir pour vous montrer des annonces personnalisées. Nous n'envoyons à AdMob aucune information sur votre compte, vos mensurations ou vos journaux. Voir <a href="https://policies.google.com/technologies/partner-sites?hl=fr" rel="noopener">comment Google utilise les données des applications qui utilisent ses services</a>.</p>
+    <p>Dans l'Espace économique européen, au Royaume-Uni et en Suisse, l'application vous demande d'abord, via le message de consentement de Google, si Google peut utiliser vos données pour des annonces personnalisées ; vous pouvez changer votre réponse à tout moment dans <em>Réglages → Choix de confidentialité des annonces</em> dans l'application.</p>
+    <p>Sur iPhone, l'application vous demande votre autorisation (App Tracking Transparency) avant que Google puisse utiliser l'identifiant publicitaire de votre appareil. Si vous refusez, vous voyez toujours des annonces, mais elles ne reposent pas sur un suivi dans d'autres apps et sites web. Vous pouvez changer ce choix dans <em>Réglages → Confidentialité et sécurité → Suivi</em>. Sur Android, vous pouvez réinitialiser votre identifiant publicitaire ou désactiver la personnalisation des annonces dans les réglages de votre téléphone (<em>Paramètres → Google → Annonces</em> ou <em>Paramètres → Confidentialité → Annonces</em>, selon le téléphone).</p>
     <h3>Notre prestataire d'e-mail</h3>
     <p>Envoie les codes de réinitialisation du mot de passe. Il reçoit votre adresse e-mail et le code.</p>
     <h3>Open Food Facts</h3>

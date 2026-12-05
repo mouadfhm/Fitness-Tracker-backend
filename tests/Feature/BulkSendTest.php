@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Kreait\Firebase\Exception\Messaging\NotFound;
 use Kreait\Firebase\Messaging\CloudMessage;
 use RuntimeException;
@@ -24,6 +25,16 @@ use Tests\TestCase;
 class BulkSendTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Midday in the users' default time zone, outside the default quiet
+        // hours (22:00-08:00). Without this, the sends are suppressed as
+        // quiet hours whenever the suite runs at night.
+        $this->travelTo(Carbon::parse('2026-06-15 12:00', User::DEFAULT_TIMEZONE));
+    }
 
     public function test_every_recipient_is_sent_to_with_send_and_logged_as_sent(): void
     {

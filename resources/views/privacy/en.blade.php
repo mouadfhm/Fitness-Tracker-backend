@@ -2,7 +2,7 @@
     <p><strong>The short version</strong></p>
     <ul class="glance">
         <li>We collect what you type into the app (your profile, meals, workouts and weight) so the app can track your progress.</li>
-        <li>We never sell your data, and your health and fitness data is never used for ads. The Android app shows ads from Google AdMob, which uses your device's advertising ID (see section 6).</li>
+        <li>We never sell your data, and your health and fitness data is never used for ads. The app shows banner ads from Google AdMob. On iPhone, Google can use your advertising identifier only if you allow tracking when the app asks (see section 6).</li>
         <li>You can delete your account and everything in it from the app at any time. It is permanent and takes effect immediately.</li>
     </ul>
 </div>
@@ -105,9 +105,10 @@
     <p>We share data only with the services below, and only what each one needs to do its job for us:</p>
     <h3>Google Firebase Cloud Messaging</h3>
     <p>Delivers push notifications. It receives your device's push token and the text of each notification. See <a href="https://firebase.google.com/support/privacy" rel="noopener">Firebase's privacy information</a>.</p>
-    <h3>Google AdMob (Android app only)</h3>
-    <p>The Android app shows banner ads from Google AdMob, which helps pay for the app. To choose, show and measure ads, Google's ad SDK collects information from your device directly, such as its advertising ID, IP address, device model and how you interact with the ads. Google may use this to show you personalised ads. We do not send AdMob anything about your account, body measurements or logs. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses data from apps that use its services</a>.</p>
-    <p>You can reset your advertising ID or turn off ad personalisation in your phone's settings (<em>Settings → Google → Ads</em> or <em>Settings → Privacy → Ads</em>, depending on your phone). The iPhone app currently shows no ads; if that changes, it will ask your permission before any tracking.</p>
+    <h3>Google AdMob</h3>
+    <p>The app shows banner ads from Google AdMob, which helps pay for the app. To choose, show and measure ads, Google's ad SDK collects information from your device directly, such as its advertising ID, IP address, device model and how you interact with the ads. Google may use this to show you personalised ads. We do not send AdMob anything about your account, body measurements or logs. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses data from apps that use its services</a>.</p>
+    <p>In the European Economic Area, the UK and Switzerland, the app first asks whether Google may use your data for personalised ads, through Google's consent message; you can change your answer at any time in <em>Settings → Ad privacy choices</em> in the app.</p>
+    <p>On iPhone, the app asks for your permission (App Tracking Transparency) before Google can use your device's advertising identifier. If you decline, you still see ads, but they are not based on tracking across other apps and websites. You can change this in <em>Settings → Privacy &amp; Security → Tracking</em>. On Android, you can reset your advertising ID or turn off ad personalisation in your phone's settings (<em>Settings → Google → Ads</em> or <em>Settings → Privacy → Ads</em>, depending on your phone).</p>
     <h3>Our email provider</h3>
     <p>Sends password reset codes. It receives your email address and the code.</p>
     <h3>Open Food Facts</h3>

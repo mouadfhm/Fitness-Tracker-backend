@@ -132,7 +132,7 @@
     </header>
 
     <div class="meta">
-        <span class="updated">{{ $fr ? 'Dernière mise à jour : 11 octobre 2026' : 'Last updated: October 11, 2026' }}</span>
+        <span class="updated">{{ $fr ? 'Dernière mise à jour : 5 décembre 2026' : 'Last updated: December 5, 2026' }}</span>
         <nav class="lang" aria-label="{{ $fr ? 'Langue' : 'Language' }}">
             <a href="{{ url('/privacy?lang=en') }}" hreflang="en" @if (! $fr) aria-current="page" @endif>English</a>
             <a href="{{ url('/privacy?lang=fr') }}" hreflang="fr" @if ($fr) aria-current="page" @endif>Français</a>
