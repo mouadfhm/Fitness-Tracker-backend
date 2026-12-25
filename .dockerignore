@@ -1,0 +1,17 @@
+# Kept out of the image: secrets, history, and anything rebuilt inside it.
+.git
+.github
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+tests
+docs
+storage/app/firebase
+storage/app/backups
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+*.postman_collection.json

@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits for the running one to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   tests:
@@ -12,19 +21,34 @@ jobs:
   deploy:
     # Only ship code whose tests pass.
     needs: tests
-    # Runs directly on the homelab box (see /srv/homelab/actions-runner), so
-    # this executes the steps below locally instead of SSHing in from
-    # GitHub's cloud runners — which can't reach a LAN-only host anyway.
-    runs-on: [self-hosted, homelab]
+    # Production is the Oracle server. This job used to run on the old
+    # self-hosted homelab runner, so merges deployed to that box instead.
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
     steps:
-      - name: Deploy
+      - name: Check deploy settings
+        id: settings
         run: |
-          cd /srv/homelab/Fitness-Tracker-backend
-          # --ff-only: stop instead of merging if the server checkout has
-          # drifted from main.
-          git pull --ff-only origin main
-          cd /srv/homelab
-          docker compose up -d --build fitness-app
-          docker compose exec -T fitness-app php artisan migrate --force
-          docker compose exec -T fitness-app php artisan config:cache
-          docker compose exec -T fitness-app php artisan route:cache
+          if [ -z "$SSH_HOST" ]; then
+            echo "::warning::Nothing was deployed: the DEPLOY_SSH_* secrets are not set. See deploy/README.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy over SSH
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/stacks/apps/fitness' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Pull first, so the server runs the deploy script from this commit.
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH/src' && git pull --ff-only origin main && STACK_DIR='$DEPLOY_PATH' bash deploy/deploy.sh"
