@@ -143,6 +143,23 @@ class AchievementTypesTest extends TestCase
         app(AchievementService::class)->checkAndUnlock($this->user->fresh(), 'meals', 1);
     }
 
+    /** Installed apps choose a label and icon by type; a new type would show as a code. */
+    public function test_the_api_keeps_the_types_the_app_knows(): void
+    {
+        $response = $this->actingAs($this->user)->getJson('/api/achievements')->assertOk();
+        $dietitian = collect($response->json())->firstWhere('name', 'Dietitian');
+        $this->assertSame('streak', $dietitian['type']);
+        $this->assertSame('meal_streak', $dietitian['kind']);
+
+        app(AchievementService::class)->checkAndUnlock($this->user, 'calories_burned', 5000);
+        $unlocked = $this->actingAs($this->user)->getJson('/api/user/achievements')->assertOk()->json('0.achievement');
+        $this->assertSame('calories', $unlocked['type']);
+        $this->assertSame('calories_burned', $unlocked['kind']);
+
+        $types = collect($response->json())->pluck('type')->unique()->sort()->values()->all();
+        $this->assertSame(['calories', 'cardio', 'meals', 'muscle', 'progress', 'streak', 'weight', 'workouts'], $types);
+    }
+
     public function test_the_migration_renames_the_shared_types(): void
     {
         $migration = require database_path('migrations/2026_12_25_120200_give_each_achievement_its_own_type.php');
