@@ -10,11 +10,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "anthropic-ai/sdk": "^0.59.0",
+        "anthropic-ai/sdk": "^1.25",
         "kreait/firebase-php": "^8.8",
         "laravel/framework": "^12.78",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10.1",
+        "laravel/tinker": "^3.2",
         "league/flysystem-aws-s3-v3": "^3.0",
         "spatie/laravel-permission": "^8.6"
     },
