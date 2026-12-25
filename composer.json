@@ -10,7 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "anthropic-ai/sdk": "^0.59.0",
+        "anthropic-ai/sdk": "^1.25.0",
         "kreait/firebase-php": "^8.8",
         "laravel/framework": "^12.78",
         "laravel/sanctum": "^4.0",
