@@ -3,9 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 
 class NotificationLog extends Model
 {
+    use Prunable;
+
+    /**
+     * Rows older than this are deleted by `model:prune` (routes/console.php).
+     * The longest look-back that reads this table is the reminder backoff's
+     * seven-day gap, so half a year keeps every decision intact while the
+     * table stops growing forever.
+     */
+    public const KEEP_DAYS = 180;
     // Types. Anything sent has to name itself as one of these so open rates can
     // be compared per kind of notification rather than in aggregate.
     public const TYPE_MEAL_REMINDER    = 'meal_reminder';
@@ -52,5 +62,10 @@ class NotificationLog extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function prunable()
+    {
+        return static::where('sent_at', '<', now()->subDays(self::KEEP_DAYS));
     }
 }

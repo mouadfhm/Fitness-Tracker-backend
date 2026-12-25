@@ -57,7 +57,7 @@
         </tr>
         <tr>
             <th>Données techniques</th>
-            <td>Votre adresse IP et des informations de base sur les requêtes, utilisées pour bloquer les tentatives de connexion répétées et sécuriser le service. La langue de l'application est envoyée avec chaque requête pour que nous répondions dans cette langue.</td>
+            <td>Votre adresse IP et des informations de base sur les requêtes, utilisées pour bloquer les tentatives de connexion répétées et sécuriser le service. La langue de l'application est envoyée avec chaque requête pour que nous répondions dans cette langue, et nous la gardons avec votre compte pour vous écrire les notifications dans cette langue.</td>
         </tr>
     </table>
     <p class="muted" style="margin-top: 12px;">Nous ne collectons pas votre position précise, vos contacts, vos photos ni de données d'Apple Santé ou de Google Fit.</p>
@@ -68,7 +68,7 @@
     <p>Certaines données ne quittent jamais votre appareil et ne nous sont jamais envoyées :</p>
     <ul>
         <li>Votre photo de profil, si vous en choisissez une.</li>
-        <li>Vos préférences de thème et de langue.</li>
+        <li>Votre préférence de thème.</li>
         <li>Les programmes d'entraînement que vous exportez dans un fichier, sauf si vous choisissez vous-même de partager ce fichier.</li>
         <li>Votre jeton de connexion, conservé dans le stockage sécurisé de votre appareil (Trousseau sur iPhone, Keystore sur Android).</li>
     </ul>
@@ -84,7 +84,7 @@
         <li>Pour envoyer les rappels et les notifications de succès que vous avez activés.</li>
         <li>Pour corriger les problèmes, prévenir les abus et assurer le fonctionnement du service.</li>
     </ul>
-    <p>Lorsque le RGPD s'applique, nous nous fondons sur notre contrat avec vous (vous fournir l'application à laquelle vous vous êtes inscrit) pour les données nécessaires à son fonctionnement, sur votre consentement explicite pour les données de santé et de sport, que vous donnez en les saisissant, et sur notre intérêt légitime à sécuriser le service. Vous pouvez retirer votre consentement à tout moment en supprimant ces données ou votre compte.</p>
+    <p>Lorsque le RGPD s'applique, nous nous fondons sur notre contrat avec vous (vous fournir l'application à laquelle vous vous êtes inscrit) pour les données nécessaires à son fonctionnement, sur votre consentement explicite pour les données de santé et de sport, que vous donnez en cochant la case à la création de votre compte (ou lorsque l'application vous le demande après une mise à jour), et sur notre intérêt légitime à sécuriser le service. Vous pouvez retirer votre consentement à tout moment en supprimant ces données ou votre compte ; sans lui, l'application ne peut pas conserver vos journaux de santé et de sport.</p>
 </section>
 
 <section class="card" id="never">
@@ -127,8 +127,9 @@
     <h2><span class="num">8</span>Durée de conservation</h2>
     <ul>
         <li>Votre compte et vos journaux sont conservés tant que votre compte existe.</li>
-        <li>Lorsque vous supprimez votre compte, votre profil, vos journaux, vos séances, vos succès, vos identifiants d'appareil et votre historique de notifications sont définitivement supprimés immédiatement. Les éventuelles sauvegardes du serveur sont écrasées au fil du fonctionnement normal.</li>
-        <li>Les codes de réinitialisation expirent au bout de 30 minutes et sont supprimés une fois utilisés. Les compteurs de tentatives de connexion expirent en moins d'une heure.</li>
+        <li>Lorsque vous supprimez votre compte, votre profil, vos journaux, vos séances, vos succès, vos identifiants d'appareil et votre historique de notifications sont définitivement supprimés immédiatement. Les sauvegardes de la base de données sont conservées 14 jours : les données supprimées en disparaissent donc sous 14 jours.</li>
+        <li>L'historique des rappels envoyés, et le fait que vous les ayez ouverts ou non, est conservé 180 jours.</li>
+        <li>Les codes de réinitialisation expirent au bout de 30 minutes et sont supprimés une fois utilisés. Les compteurs de tentatives de connexion et de réinitialisation expirent en moins d'une journée.</li>
     </ul>
 </section>
 
@@ -146,7 +147,7 @@
 
 <section class="card" id="children">
     <h2><span class="num">10</span>Enfants</h2>
-    <p>Fitness Tracker n'est pas destiné aux enfants de moins de 13 ans, et nous ne collectons pas sciemment leurs données. Dans les pays où un âge plus élevé s'applique (jusqu'à 15 ans en France et 16 ans dans d'autres pays de l'UE), les utilisateurs plus jeunes ont besoin de l'autorisation d'un parent. Si vous pensez qu'un enfant nous a transmis des données, contactez-nous et nous les supprimerons.</p>
+    <p>Fitness Tracker n'est pas destiné aux personnes de moins de 16 ans. Il faut avoir au moins 16 ans pour créer un compte, et nous ne collectons pas sciemment les données de personnes plus jeunes. Si vous pensez qu'une personne de moins de 16 ans nous a transmis des données, contactez-nous et nous les supprimerons.</p>
 </section>
 
 <section class="card" id="changes">

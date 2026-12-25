@@ -28,7 +28,7 @@ class MealScanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.anthropic.key' => 'test-key']);
+        config(['services.anthropic.key' => 'test-key', 'services.anthropic.meal_scan_enabled' => true]);
         $this->user = User::create(['name' => 'Scanner', 'email' => 'scan@example.test', 'password' => 'x']);
 
         $this->app->instance(FoodVision::class, new class($this) implements FoodVision
@@ -120,6 +120,18 @@ class MealScanTest extends TestCase
             ->assertJsonPath('foods.0.confidence', 1)
             ->assertJsonPath('foods.0.food.calories', 900)
             ->assertJsonPath('foods.0.food.protein', 0);
+    }
+
+    /**
+     * The app hides the scanner, so a server with a key should not pay for
+     * calls from anyone who finds the endpoint until it is turned on.
+     */
+    public function test_it_is_off_unless_turned_on(): void
+    {
+        config(['services.anthropic.meal_scan_enabled' => false]);
+
+        $this->scan()->assertStatus(503)->assertJsonPath('message', 'Meal scanning is turned off.');
+        $this->assertNull($this->asked);
     }
 
     public function test_it_is_unavailable_without_an_api_key(): void

@@ -6,6 +6,7 @@ use App\Models\NotificationLog;
 use App\Models\User;
 use App\Services\EngagementService;
 use App\Services\NotificationService;
+use App\Services\NotificationCopy;
 use App\Services\ReminderWindow;
 use App\Services\StreakCalendar;
 use Illuminate\Console\Command;
@@ -89,7 +90,7 @@ class SendStreakAtRisk extends Command
                         continue;
                     }
 
-                    $copy = self::copy($user->streak->currentDaysOn($today));
+                    $copy = self::copy($user->streak->currentDaysOn($today), $user->notificationLocale());
 
                     // The once-per-day guard, and the only thing standing
                     // between a stuck scheduler and two identical nudges in one
@@ -142,11 +143,11 @@ class SendStreakAtRisk extends Command
      *
      * @return array{title:string,body:string}
      */
-    private static function copy(int $days): array
+    private static function copy(int $days, string $locale = 'en'): array
     {
         return [
-            'title' => "🔥 {$days}-day streak",
-            'body'  => "Don't break it — log anything today.",
+            'title' => NotificationCopy::get('streak.title', $locale, ['days' => $days]),
+            'body'  => NotificationCopy::get('streak.body', $locale),
         ];
     }
 }

@@ -7,10 +7,17 @@ use App\Models\Workout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Services\AchievementService;
-use Exception;
+use Illuminate\Support\Carbon;
+use Throwable;
 
 class WorkoutController extends Controller
 {
+    /** Minutes: more than nothing, at most a day. */
+    public const DURATION_RULE = 'numeric|gt:0|max:1440';
+
+    /** kcal for one workout. */
+    public const CALORIES_RULE = 'numeric|min:0|max:10000';
+
     // List all workouts for the authenticated user
     public function index(Request $request)
     {
@@ -33,8 +40,8 @@ class WorkoutController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'activity_type'  => 'required|string',
-            'duration'       => 'required|numeric', // in minutes
+            'activity_type'  => 'required|string|max:255',
+            'duration'       => 'required|' . self::DURATION_RULE,
             'workout_date'   => 'required|date',
         ]);
         $exercise = Exercise::where('description', $validatedData['activity_type'])->first();
@@ -48,42 +55,17 @@ class WorkoutController extends Controller
             'calories_burned' => $exercise->caloriesPerKg * Auth::user()->weight * $validatedData['duration'] / 60,
             'workout_date'  => $validatedData['workout_date'],
         ]);
+        // The workout is saved by now: a failure in the achievement checks is
+        // reported and the app still hears it was logged (it used to get a
+        // 500 and log the workout again).
         try {
-            // Container-resolved so its NotificationService dependency is
-            // supplied; `new` here threw ArgumentCountError after the workout
-            // row was already written.
-            $achievementService = app(AchievementService::class);
-            $achievementService->checkAndUnlock(Auth::user(), 'workouts', 1);
-            //count how many days the user logged workouts in row
-            $workoutStreak = Workout::where('user_id', Auth::id())
-                ->orderBy('workout_date', 'desc')
-                ->get()
-                ->map(fn($workout) => $workout->workout_date)
-                ->values()
-                ->reduce(function ($streak, $date) use (&$previousDate) {
-                    if (
-                        !isset($previousDate) ||
-                        strtotime($previousDate) - strtotime($date) == 86400
-                    ) {
-                        $previousDate = $date;
-                        return $streak + 1;
-                    }
-                    return $streak;
-                }, 0);
-            $achievementService->checkAndUnlock(Auth::user(), 'workouts', $workoutStreak);
-
-            //check if the user has logged some type of running workout
-            $runningWorkouts = Workout::where('user_id', Auth::id())
-                ->where('activity_type', 'Running')
-                ->count();
-            if ($runningWorkouts > 0) {
-                $achievementService->checkAndUnlock(Auth::user(), 'cardio', 1,);
-            }
-            //count total calories burned by the user
-            $caloriesBurned = Workout::where('user_id', Auth::id())->sum('calories_burned');
-            $achievementService->checkAndUnlock(Auth::user(), 'calories', $caloriesBurned);
-        } catch (Exception $e) {
-            return $this->serverError($e, 'error', 500);
+            app(AchievementService::class)->afterWorkoutLogged(
+                Auth::user(),
+                Carbon::parse($validatedData['workout_date'])->toDateString(),
+                $validatedData['activity_type'],
+            );
+        } catch (Throwable $e) {
+            report($e);
         }
         return response()->json([
             'message' => 'Workout logged successfully.',
@@ -112,9 +94,9 @@ class WorkoutController extends Controller
     {
         $workout = Workout::where('user_id', Auth::id())->findOrFail($id);
         $validatedData = $request->validate([
-            'activity_type'  => 'sometimes|string',
-            'duration'       => 'sometimes|numeric',
-            'calories_burned' => 'sometimes|numeric',
+            'activity_type'  => 'sometimes|string|max:255',
+            'duration'       => 'sometimes|' . self::DURATION_RULE,
+            'calories_burned' => 'sometimes|' . self::CALORIES_RULE,
             'workout_date'   => 'sometimes|date',
         ]);
         $workout->update($validatedData);

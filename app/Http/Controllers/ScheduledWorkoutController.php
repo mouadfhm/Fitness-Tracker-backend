@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\ScheduledWorkout;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ScheduledWorkoutController extends Controller
 {
@@ -13,8 +14,10 @@ class ScheduledWorkoutController extends Controller
     {
         $data = $request->validate([
             'scheduled_at' => 'required|date',
-            'workout_id' => 'nullable|integer', // plan or custom workout ID
-
+            // One of the user's own custom workouts. Any id used to be
+            // accepted, and the weekly calendar then showed that workout,
+            // whoever it belonged to.
+            'workout_id' => ['nullable', 'integer', self::ownWorkout(Auth::id())],
         ]);
         $schedule = ScheduledWorkout::create(array_merge($data, ['user_id' => Auth::id()]));
         return response()->json($schedule, 201);
@@ -26,22 +29,6 @@ class ScheduledWorkoutController extends Controller
         $schedules = ScheduledWorkout::where('user_id', Auth::id())->get();
         return response()->json($schedules);
     }
-    // PUT /api/scheduled-workouts
-    public function update(Request $request, $id)
-    {
-        $data = $request->validate([
-            'scheduled_at' => 'sometimes|date',
-            'workout_id'   => 'sometimes|integer',
-        ]);
-
-        $schedule = ScheduledWorkout::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
-
-        $schedule->update($data);
-
-        return response()->json($schedule);
-    }
 
     public function delete($id)
     {
@@ -52,5 +39,13 @@ class ScheduledWorkoutController extends Controller
         $schedule->delete();
 
         return response()->json(['message' => 'Scheduled workout deleted successfully.'], 200);
+    }
+
+    /**
+     * A custom workout that belongs to $userId.
+     */
+    public static function ownWorkout(int $userId)
+    {
+        return Rule::exists('custom_workouts', 'id')->where('user_id', $userId);
     }
 }

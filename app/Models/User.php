@@ -51,6 +51,14 @@ class User extends Authenticatable
 
     private const DEFAULT_MINIMUM_CALORIES = 1350;
 
+    /**
+     * The youngest age that can sign up. 16 covers the age of digital consent
+     * in every EU country (13 to 16), so no parent's consent is needed for the
+     * health data and ads anywhere; 13 would be the global minimum otherwise.
+     * The app has the same number in lib/utils/age_gate.dart.
+     */
+    public const MINIMUM_AGE = 16;
+
     protected $fillable = [
         'name', 
         'email', 
@@ -92,7 +100,25 @@ class User extends Authenticatable
         'last_engaged_at'        => 'datetime',
         'preferred_meal_hour'    => 'integer',
         'preferred_workout_hour' => 'integer',
+        'health_data_consent_at' => 'datetime',
     ];
+
+    /**
+     * The latest birth date that is old enough to sign up, as Y-m-d.
+     */
+    public static function latestAllowedBirthDate(): string
+    {
+        return Carbon::today()->subYears(self::MINIMUM_AGE)->toDateString();
+    }
+
+    /**
+     * The language push notifications are written in: the app's language as
+     * remembered by RememberLocale, English until the app has said.
+     */
+    public function notificationLocale(): string
+    {
+        return in_array($this->locale, ['en', 'fr'], true) ? $this->locale : 'en';
+    }
 
     /**
      * The user's IANA timezone, or the fallback when they have never reported

@@ -31,11 +31,15 @@ Route::post('login', [AuthController::class, 'login'])->middleware('throttle:log
 Route::post('forgot-password', [PasswordResetController::class, 'sendCode'])->middleware('throttle:forgot-password');
 Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:reset-password');
 
-// Protected routes
-Route::middleware('auth:sanctum')->group(function () {
+// Protected routes. remember.locale stores the app's language for push
+// notifications, which have no request to take it from.
+Route::middleware(['auth:sanctum', 'remember.locale'])->group(function () {
+    Route::post('logout', [AuthController::class, 'logout']);
+
     Route::get('profile', [ProfileController::class, 'show']);
     Route::put('profile', [ProfileController::class, 'update']);
     Route::delete('profile', [ProfileController::class, 'delete']);
+    Route::post('profile/health-consent', [ProfileController::class, 'giveHealthConsent']);
 
 
     // Food search
@@ -59,6 +63,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{id}', [MealController::class, 'show']);
         Route::put('/{id}', [MealController::class, 'update']);
         Route::delete('/{id}', [MealController::class, 'destroy']);
+        Route::put('/{id}/food-entries/{entryId}', [MealController::class, 'updateFoodEntry']);
         Route::delete('/{id}/food-entries/{entryId}', [MealController::class, 'destroyFood']);
     });
 

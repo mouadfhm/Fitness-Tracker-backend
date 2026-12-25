@@ -91,18 +91,26 @@ class AppServiceProvider extends ServiceProvider
     {
         $email = fn (Request $request) => strtolower((string) $request->input('email'));
 
+        // The per-email limits are what stop guessing one account's password
+        // from many IP addresses; the first one alone resets with each new IP.
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by('login:'.$email($request).'|'.$request->ip()),
             Limit::perMinute(20)->by('login-ip:'.$request->ip()),
+            Limit::perMinute(10)->by('login-email:'.$email($request)),
+            Limit::perDay(100)->by('login-email-day:'.$email($request)),
         ]);
 
         RateLimiter::for('register', fn (Request $request) => [
             Limit::perMinute(5)->by('register-ip:'.$request->ip()),
         ]);
 
+        // Each code allows 5 guesses (PasswordResetController). Without a daily
+        // cap, a new code every minute from a few IPs was about 7,200 guesses
+        // a day at a 6-digit code; five codes a day is 25.
         RateLimiter::for('forgot-password', fn (Request $request) => [
             Limit::perMinute(1)->by('forgot:'.$email($request)),
             Limit::perHour(10)->by('forgot-ip:'.$request->ip()),
+            Limit::perDay(5)->by('forgot-day:'.$email($request)),
         ]);
 
         RateLimiter::for('reset-password', fn (Request $request) => [

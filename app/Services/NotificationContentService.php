@@ -113,16 +113,8 @@ class NotificationContentService
      * personalization on top of it.
      */
     private const FALLBACK = [
-        NotificationLog::TYPE_MEAL_REMINDER => [
-            'title' => "🍽 Time for Your First Meal of The Day!",
-            'body'  => "Don't forget to follow your diet!",
-            'route' => 'foods',
-        ],
-        NotificationLog::TYPE_WORKOUT_REMINDER => [
-            'title' => "🏋️ Time for Your Workout!",
-            'body'  => "Don't forget to exercise today and stay fit!",
-            'route' => 'workouts',
-        ],
+        NotificationLog::TYPE_MEAL_REMINDER    => ['copy' => 'meal_reminder', 'route' => 'foods'],
+        NotificationLog::TYPE_WORKOUT_REMINDER => ['copy' => 'workout_reminder', 'route' => 'workouts'],
     ];
 
     /**
@@ -130,11 +122,7 @@ class NotificationContentService
      * two commands, and here so that a future caller gets a dull sentence rather
      * than an exception thrown inside a scheduled batch.
      */
-    private const NEUTRAL = [
-        'title' => 'Fitness Tracker',
-        'body'  => 'Open the app to keep your log up to date.',
-        'route' => 'home',
-    ];
+    private const NEUTRAL = ['copy' => 'neutral', 'route' => 'home'];
 
     /**
      * userId => facts. Also the record of which users have been primed: an id
@@ -246,7 +234,17 @@ class NotificationContentService
             default => null,
         };
 
-        return $personal ?? self::FALLBACK[$type] ?? self::NEUTRAL;
+        if ($personal !== null) {
+            return $personal;
+        }
+
+        $generic = self::FALLBACK[$type] ?? self::NEUTRAL;
+
+        return [
+            'title' => NotificationCopy::get($generic['copy'] . '.title', $facts->locale),
+            'body'  => NotificationCopy::get($generic['copy'] . '.body', $facts->locale),
+            'route' => $generic['route'],
+        ];
     }
 
     /**
@@ -278,8 +276,8 @@ class NotificationContentService
         $kcal = (int) round($remaining);
 
         return [
-            'title' => '🍽 Still room on today’s goal',
-            'body'  => "You're {$kcal} kcal under your goal — still time to log dinner.",
+            'title' => NotificationCopy::get('calorie_gap.title', $facts->locale),
+            'body'  => NotificationCopy::get('calorie_gap.body', $facts->locale, ['kcal' => $kcal]),
             'route' => 'foods',
         ];
     }
@@ -326,15 +324,17 @@ class NotificationContentService
             return null;
         }
 
-        $direction = $change < 0 ? 'Down' : 'Up';
-        $amount    = self::formatKg(abs($change));
-        $span      = $facts->weightSpanDays >= self::MONTHISH_DAYS
-            ? 'this month'
-            : "in {$facts->weightSpanDays} days";
+        $locale = $facts->locale;
+        $span   = $facts->weightSpanDays >= self::MONTHISH_DAYS
+            ? NotificationCopy::get('weigh_in.this_month', $locale)
+            : NotificationCopy::get('weigh_in.in_days', $locale, ['days' => $facts->weightSpanDays]);
 
         return [
-            'title' => "⚖️ {$direction} {$amount} kg {$span}",
-            'body'  => "Log today's weigh-in to keep the trend honest.",
+            'title' => NotificationCopy::get($change < 0 ? 'weigh_in.title_down' : 'weigh_in.title_up', $locale, [
+                'amount' => NotificationCopy::kg(abs($change), $locale),
+                'span'   => $span,
+            ]),
+            'body'  => NotificationCopy::get('weigh_in.body', $locale),
             'route' => 'profile',
         ];
     }
@@ -379,15 +379,15 @@ class NotificationContentService
         // means today would set a new one.
         if ($recent + 1 === $record) {
             return [
-                'title' => '🏋️ One workout from your record',
-                'body'  => "You've trained {$recent} days this week. One more today matches your record of {$record}.",
+                'title' => NotificationCopy::get('record.match_title', $facts->locale),
+                'body'  => NotificationCopy::get('record.match_body', $facts->locale, ['recent' => $recent, 'record' => $record]),
                 'route' => 'workouts',
             ];
         }
 
         return [
-            'title' => '🏋️ A new record is one workout away',
-            'body'  => "You've trained {$recent} days this week — already your best. Train today and it's a new record.",
+            'title' => NotificationCopy::get('record.new_title', $facts->locale),
+            'body'  => NotificationCopy::get('record.new_body', $facts->locale, ['recent' => $recent]),
             'route' => 'workouts',
         ];
     }
@@ -396,17 +396,6 @@ class NotificationContentService
     {
         return $facts->localHour >= self::EVENING_FROM_HOUR
             && $facts->localHour < self::EVENING_UNTIL_HOUR;
-    }
-
-    /**
-     * One decimal, and no trailing ".0" — "Down 1 kg" reads like a person wrote
-     * it and "Down 1.0 kg" reads like a spreadsheet did.
-     */
-    private static function formatKg(float $kg): string
-    {
-        $rounded = round($kg, 1);
-
-        return rtrim(rtrim(number_format($rounded, 1, '.', ''), '0'), '.');
     }
 
     /**
@@ -533,6 +522,7 @@ class NotificationContentService
             weightSpanDays: $span,
             weighedInToday: $weighedToday,
             fitnessGoal: $user->fitness_goal,
+            locale: $user->notificationLocale(),
         );
     }
 

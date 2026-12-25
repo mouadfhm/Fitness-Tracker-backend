@@ -40,6 +40,8 @@ final class NotificationFacts
         public readonly ?int $weightSpanDays = null,
         public readonly bool $weighedInToday = false,
         public readonly ?string $fitnessGoal = null,
+        // The language to write in (NotificationCopy), from User::notificationLocale().
+        public readonly string $locale = 'en',
     ) {}
 
     /**

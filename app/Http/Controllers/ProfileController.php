@@ -25,16 +25,31 @@ class ProfileController extends Controller
         if (is_string($request->input('activity_level'))) {
             $request->merge(['activity_level' => strtolower($request->input('activity_level'))]);
         }
+        // The minimum age applies to a birth date or age being changed, not to
+        // one already on the account: accounts from before the age gate keep
+        // saving their profile, which the app sends whole.
+        $birthDateRule = 'sometimes|nullable|date|before:today|after:1900-01-01';
+        $sentBirthDate = $request->filled('birth_date') ? strtotime((string) $request->input('birth_date')) : false;
+        if ($sentBirthDate !== false && date('Y-m-d', $sentBirthDate) !== $user->birth_date?->toDateString()) {
+            $birthDateRule .= '|before_or_equal:' . User::latestAllowedBirthDate();
+        }
+        $ageRule = 'sometimes|integer|between:5,120';
+        if ($request->filled('age') && (int) $request->input('age') !== (int) $user->age) {
+            $ageRule = 'sometimes|integer|between:' . User::MINIMUM_AGE . ',120';
+        }
         try {
             $validatedData = $request->validate([
                 'name'          => 'sometimes|string|max:255',
-                'age'           => 'sometimes|integer|between:5,120',
-                'birth_date'    => 'sometimes|nullable|date|before:today|after:1900-01-01',
+                'age'           => $ageRule,
+                'birth_date'    => $birthDateRule,
                 'weight'        => 'sometimes|numeric|between:20,400',
                 'height'        => 'sometimes|numeric|between:50,272',
                 'gender'        => 'sometimes|in:male,female,other',
                 'activity_level' => 'sometimes|in:' . implode(',', array_keys(User::ACTIVITY_MULTIPLIERS)),
                 'fitness_goal'  => 'sometimes|in:weight_loss,muscle_gain,maintenance',
+            ], [
+                'age.between'                => 'You must be at least ' . User::MINIMUM_AGE . ' to use the app.',
+                'birth_date.before_or_equal' => 'You must be at least ' . User::MINIMUM_AGE . ' to use the app.',
             ]);
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
@@ -63,6 +78,22 @@ class ProfileController extends Controller
         } catch (\Exception $e) {
             return $this->serverError($e, 'error', 500);
         }
+    }
+
+    /**
+     * Records the explicit consent to process health data (weight, meals,
+     * workouts), for accounts that signed up before the sign-up form asked
+     * for it. The first date stays: asking again changes nothing.
+     */
+    public function giveHealthConsent(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->health_data_consent_at === null) {
+            $user->forceFill(['health_data_consent_at' => now()])->save();
+        }
+
+        return response()->json(['health_data_consent_at' => $user->health_data_consent_at]);
     }
 
     // Delete user profile

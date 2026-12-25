@@ -3,20 +3,29 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\CustomWorkout;
 use App\Models\WeeklyCyclePlan;
 use App\Models\ScheduledWorkout;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 
 class WeeklyCyclePlanController extends Controller
 {
+    /** A year of sessions at most: 52 weeks is 364 rows. */
+    private const WEEKS_RULE = 'integer|min:1|max:52';
+
+    private const DAY_KEYS = 'mon,tue,wed,thu,fri,sat,sun';
+
 public function index()
 {
     $user = Auth::user();
     $weeks = [];
 
-    $workouts = ScheduledWorkout::with('workout')
+    // Only the user's own workout is shown. Sessions made before workout ids
+    // were checked can point at someone else's; those show no workout.
+    $workouts = ScheduledWorkout::with(['workout' => fn ($query) => $query->where('user_id', $user->id)])
         ->where('user_id', $user->id)
         ->orderBy('scheduled_at')
         ->get();
@@ -93,7 +102,7 @@ public function index()
     {
         $data = $request->validate([
             'start_date' => 'required|date',
-            'weeks'      => 'sometimes|integer|min:1',
+            'weeks'      => 'sometimes|' . self::WEEKS_RULE,
         ]);
 
         $source = WeeklyCyclePlan::where('id', $id)->where('user_id', Auth::id())->firstOrFail();
@@ -121,19 +130,14 @@ public function index()
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'name'         => 'required|string|max:255',
-            'description'  => 'sometimes|nullable|string|max:2000',
-            'start_date'   => 'required|date',
-            'weeks'        => 'required|integer|min:1',
-            'days_pattern' => 'required|array', // e.g., {"mon": 1, "tue": 2, "wed": null, "thu": 1, "fri": 2, "sat": null, "sun": null}
-        ]);
+        $data = $request->validate($this->planRules('required'));
 
         $data['user_id'] = Auth::id();
-        $cyclePlan = WeeklyCyclePlan::create($data);
+        [$cyclePlan, $scheduledDates] = DB::transaction(function () use ($data) {
+            $cyclePlan = WeeklyCyclePlan::create($data);
 
-        // Optionally: Generate scheduled workout dates based on this cycle plan.
-        $scheduledDates = $this->generateSchedule($cyclePlan);
+            return [$cyclePlan, $this->generateSchedule($cyclePlan)];
+        });
 
         return response()->json([
             'cycle_plan'      => $cyclePlan,
@@ -142,20 +146,26 @@ public function index()
     }
     public function update(Request $request, $id)
     {
-        $data = $request->validate([
-            'name'         => 'sometimes|string|max:255',
-            'description'  => 'sometimes|nullable|string|max:2000',
-            'start_date'   => 'sometimes|date',
-            'weeks'        => 'sometimes|integer|min:1',
-            'days_pattern' => 'sometimes|array', // e.g., {"mon": 1, "tue": 2, "wed": null, "thu": 1, "fri": 2, "sat": null, "sun": null}
-        ]);
+        $data = $request->validate($this->planRules('sometimes'));
 
         $cyclePlan = WeeklyCyclePlan::where('id', $id)->where('user_id', Auth::id())->firstOrFail();
         unset($data['user_id']);
-        $cyclePlan->update($data);
 
-        // Optionally: Generate scheduled workout dates based on this cycle plan.
-        $scheduledDates = $this->generateSchedule($cyclePlan);
+        // The plan's sessions are replaced, not added to: every edit used to
+        // create the whole schedule again next to the old one. A new name or
+        // description leaves the sessions as they are.
+        $reschedule = array_intersect_key($data, array_flip(['start_date', 'weeks', 'days_pattern'])) !== [];
+        $scheduledDates = DB::transaction(function () use ($cyclePlan, $data, $reschedule) {
+            $cyclePlan->update($data);
+
+            if (!$reschedule) {
+                return ScheduledWorkout::where('weekly_cycle_plan_id', $cyclePlan->id)->orderBy('scheduled_at')->get()->all();
+            }
+
+            ScheduledWorkout::where('weekly_cycle_plan_id', $cyclePlan->id)->delete();
+
+            return $this->generateSchedule($cyclePlan);
+        });
 
         return response()->json([
             'cycle_plan'      => $cyclePlan,
@@ -188,6 +198,13 @@ public function index()
         ];
 
 
+        // Only the user's own workouts. Validation checks new patterns; a plan
+        // saved before that, which reuse() can replay, may name others.
+        $ownWorkoutIds = CustomWorkout::where('user_id', $cyclePlan->user_id)
+            ->whereIn('id', array_filter(array_values((array) $daysPattern), 'is_numeric'))
+            ->pluck('id')
+            ->all();
+
         $scheduled = [];
         for ($week = 0; $week < $cycleWeeks; $week++) {
             for ($day = 0; $day < 7; $day++) {
@@ -195,10 +212,16 @@ public function index()
                 $dayKey = $weekdayMap[$currentDate->dayOfWeek];
                 if (isset($daysPattern[$dayKey]) && !empty($daysPattern[$dayKey])) {
                     $workoutId = $daysPattern[$dayKey]; // e.g., the workout plan ID
-                    // Create a scheduled workout record
+                    if (!in_array((int) $workoutId, $ownWorkoutIds, true)) {
+                        continue;
+                    }
+                    // Create a scheduled workout record. A saved plan is
+                    // remembered on it so an edit can replace its sessions;
+                    // reuse() passes an unsaved plan, whose sessions stand alone.
                     $scheduledWorkout = ScheduledWorkout::create([
                         'user_id'    => $cyclePlan->user_id,
                         'workout_id' => $workoutId,
+                        'weekly_cycle_plan_id' => $cyclePlan->exists ? $cyclePlan->id : null,
                         'scheduled_at' => $currentDate->toDateTimeString(),
                     ]);
                     $scheduled[] = $scheduledWorkout;
@@ -207,5 +230,23 @@ public function index()
         }
 
         return $scheduled;
+    }
+
+    /**
+     * @param string $presence 'required' to create, 'sometimes' to edit
+     */
+    private function planRules(string $presence): array
+    {
+        return [
+            'name'         => $presence . '|string|max:255',
+            'description'  => 'sometimes|nullable|string|max:2000',
+            'start_date'   => $presence . '|date',
+            'weeks'        => $presence . '|' . self::WEEKS_RULE,
+            // e.g. {"mon": 1, "tue": 2, "wed": null, "thu": 1, "fri": 2, "sat": null, "sun": null}:
+            // a day of the week to one of the user's own custom workouts, or
+            // null for a rest day.
+            'days_pattern'   => $presence . '|array:' . self::DAY_KEYS,
+            'days_pattern.*' => ['nullable', 'integer', ScheduledWorkoutController::ownWorkout(Auth::id())],
+        ];
     }
 }

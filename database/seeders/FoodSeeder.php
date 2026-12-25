@@ -37,7 +37,7 @@ class FoodSeeder extends Seeder
             $nameEn = ($sourceName !== '' ? FoodNameCleaner::clean($sourceName) : '')
                 ?: ($fields[$index['name_en']] ?? '');
 
-            if ($nameEn === '' || Food::where('name', $nameEn)->exists()) {
+            if ($nameEn === '' || Food::whereNull('added_by')->where('name', $nameEn)->exists()) {
                 $skipped++;
                 continue;
             }

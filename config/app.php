@@ -137,4 +137,17 @@ return [
     ],
 
 
+    /*
+    |--------------------------------------------------------------------------
+    | CORS
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated origins CorsMiddleware allows, or "*". Read here rather
+    | than with env() in the middleware: once `php artisan config:cache` has
+    | run, env() returns null outside config files, which turned this into "*".
+    |
+    */
+
+    'cors_allowed_origins' => env('CORS_ALLOWED_ORIGINS', env('APP_URL', '*')),
+
 ];  

@@ -6,6 +6,7 @@ use App\Models\NotificationLog;
 use App\Models\ScheduledWorkout;
 use App\Models\User;
 use App\Models\WorkoutLog;
+use App\Services\NotificationCopy;
 use App\Services\NotificationService;
 use App\Services\SessionReminderWindow;
 use Carbon\CarbonInterface;
@@ -110,7 +111,7 @@ class SendWorkoutSessionReminder extends Command
                         continue;
                     }
 
-                    [$title, $body] = $this->compose($session, $scheduledAt);
+                    [$title, $body] = $this->compose($session, $scheduledAt, $user->notificationLocale());
 
                     $log = $notificationService->sendNotification(
                         $user->id,
@@ -172,21 +173,24 @@ class SendWorkoutSessionReminder extends Command
     /**
      * @return array{0:string,1:string} title, body
      */
-    private function compose(ScheduledWorkout $session, CarbonInterface $scheduledAt): array
+    private function compose(ScheduledWorkout $session, CarbonInterface $scheduledAt, string $locale = 'en'): array
     {
         $name = $session->displayName();
+        if ($name === ScheduledWorkout::UNNAMED) {
+            $name = NotificationCopy::get('session.unnamed', $locale);
+        }
 
         // Sessions with no real time are reminded on the morning of the day, so
         // the copy has to say "today" — promising one that starts in an hour
         // when the user never picked an hour is a claim the app cannot keep.
         $timed = SessionReminderWindow::hasMeaningfulTime($scheduledAt);
 
-        $title = $timed ? "🏋️ {$name} in an hour" : "🏋️ {$name} today";
+        $title = NotificationCopy::get($timed ? 'session.title_in_an_hour' : 'session.title_today', $locale, ['name' => $name]);
 
-        $exercises = $this->exerciseNames($session);
+        $exercises = $this->exerciseNames($session, $locale);
 
         if ($exercises !== []) {
-            return [$title, 'Your plan says ' . implode(', ', $exercises) . '.'];
+            return [$title, NotificationCopy::get('session.body_exercises', $locale, ['exercises' => implode(', ', $exercises)])];
         }
 
         // A workout with no exercises attached, or one whose row is gone. Still
@@ -194,20 +198,19 @@ class SendWorkoutSessionReminder extends Command
         // itself without naming anything.
         return [
             $title,
-            $timed
-                ? 'You put this one in your calendar. Time to get moving.'
-                : "It's on today's schedule. Don't let it slide.",
+            NotificationCopy::get($timed ? 'session.body_in_an_hour' : 'session.body_today', $locale),
         ];
     }
 
     /**
      * @return string[]
      */
-    private function exerciseNames(ScheduledWorkout $session): array
+    private function exerciseNames(ScheduledWorkout $session, string $locale = 'en'): array
     {
         $workout = $session->workout;
 
-        if (!$workout) {
+        // Only the user's own workout; see ScheduledWorkout::displayName().
+        if (!$workout || (int) $workout->user_id !== (int) $session->user_id) {
             return [];
         }
 
@@ -216,8 +219,11 @@ class SendWorkoutSessionReminder extends Command
         // would put the N+1 back one row at a time.
         return $workout->gym_exercises
             ->take(self::MAX_EXERCISES)
-            ->pluck('name')
-            ->map(fn ($name) => trim((string) $name))
+            // The plain names the app shows (GymExercise::display_name), not
+            // the raw dataset title in `name`.
+            ->map(fn ($exercise) => trim((string) ($locale === 'fr' && !empty($exercise->name_fr)
+                ? $exercise->name_fr
+                : ($exercise->name_en ?: $exercise->name))))
             ->filter()
             ->values()
             ->all();

@@ -6,6 +6,7 @@ use App\Models\Progress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Services\AchievementService;
+use Throwable;
 
 class ProgressController extends Controller
 {
@@ -24,7 +25,9 @@ class ProgressController extends Controller
     {
         $validatedData = $request->validate([
             'date'   => 'required|date',
-            'weight' => 'required|numeric',
+            // In kg. A typo such as 750 for 75.0, or a negative number, would
+            // otherwise be stored and also feed the "kg lost" achievements.
+            'weight' => 'required|numeric|between:20,400',
         ]);
 
         $progress = Progress::create([
@@ -32,9 +35,23 @@ class ProgressController extends Controller
             'date'    => $validatedData['date'],
             'weight'  => $validatedData['weight'],
         ]);
+        // The weight is saved by now, so a failure in the achievement checks
+        // is reported and the app still hears it was logged.
+        try {
+            $this->checkAchievements();
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return response()->json([
+            'message'  => 'Progress logged successfully.',
+            'progress' => $progress,
+        ], 201);
+    }
+
+    private function checkAchievements(): void
+    {
         // Container-resolved so its NotificationService dependency is supplied.
-        // Note there is no try/catch around this one at all, so before the fix
-        // a logged weight 500'd the request outright.
         $achievementService = app(AchievementService::class);
         $achievementService->checkAndUnlock(Auth::user(), 'progress', 1);
         //count how many kg the user lost in total if the user objective is to lose weight
@@ -60,9 +77,5 @@ class ProgressController extends Controller
                 $achievementService->checkAndUnlock(Auth::user(), 'muscle', $totalMuscleGained);
             }
         }
-        return response()->json([
-            'message'  => 'Progress logged successfully.',
-            'progress' => $progress,
-        ], 201);
     }
 }
