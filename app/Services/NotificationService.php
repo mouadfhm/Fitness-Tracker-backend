@@ -359,7 +359,8 @@ class NotificationService
      */
     private function buildMessage(string $token, string $title, string $body, array $data): CloudMessage
     {
-        return CloudMessage::withTarget('token', $token)
+        return CloudMessage::new()
+            ->withToken($token)
             ->withNotification(Notification::create($title, $body))
             ->withData($data)
             ->withAndroidConfig([
