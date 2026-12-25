@@ -1,7 +1,8 @@
 # PHP 8.4 has security support until the end of 2028 (8.2's ends 2026-12-31).
 FROM php:8.4-fpm
 
-# Install system dependencies
+# Install system dependencies. default-mysql-client provides mysqldump for
+# the nightly `php artisan db:backup`.
 RUN apt-get update && apt-get install -y \
     git \
     curl \
@@ -11,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     zip \
     unzip \
     libzip-dev \
+    default-mysql-client \
     && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip
 
 # Install Composer

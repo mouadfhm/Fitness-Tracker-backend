@@ -44,3 +44,32 @@ since, so once production is confirmed on Oracle:
 2. Delete `/srv/homelab/Fitness-Tracker-backend`, any `.sql` or `.sql.gz` dumps,
    and the runner folder `/srv/homelab/actions-runner`
 3. Remove the runner in GitHub: Settings > Actions > Runners
+
+## Database backups
+
+`php artisan db:backup` runs every night at 02:45 UTC in the scheduler
+container: it dumps the database with `mysqldump`, gzips it and writes it to
+the disk named by `BACKUP_DISK`, then deletes backups older than
+`BACKUP_KEEP_DAYS` (14 by default). Until `BACKUP_DISK` is set, the dumps stay
+in `storage/app/private/backups` on the server itself, which protects against
+mistakes but not against losing the server.
+
+To keep them off the server, create a bucket in Oracle Object Storage (free
+tier: 20 GB) or any S3-compatible storage, then add to the server's `.env`:
+
+```
+BACKUP_DISK=s3
+AWS_ACCESS_KEY_ID=...          # Oracle: Profile > Customer secret keys
+AWS_SECRET_ACCESS_KEY=...
+AWS_DEFAULT_REGION=eu-frankfurt-1
+AWS_BUCKET=fitness-backups
+AWS_ENDPOINT=https://<namespace>.compat.objectstorage.eu-frankfurt-1.oraclecloud.com
+AWS_USE_PATH_STYLE_ENDPOINT=true
+```
+
+Check it with `docker exec fitness-app php artisan db:backup`, and restore one
+into a scratch database once to know the backups work:
+
+```
+gunzip -c fitness-YYYYMMDD-HHMMSS.sql.gz | mysql -u root -p scratch_db
+```

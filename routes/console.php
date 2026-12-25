@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use App\Models\NotificationLog;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -92,3 +93,14 @@ Schedule::command('send:streak-at-risk')
 Schedule::command('notifications:recompute-habitual-hours')
     ->weeklyOn(1, '03:15')
     ->withoutOverlapping(30);
+
+// Nightly database dump to the backup disk (config/backup.php), keeping
+// backup.keep_days of them. 02:45 UTC stays off the :00 and :30 slots the
+// senders above use.
+Schedule::command('db:backup')
+    ->dailyAt('02:45')
+    ->withoutOverlapping(60);
+
+// notification_logs rows older than NotificationLog::KEEP_DAYS.
+Schedule::command('model:prune', ['--model' => [NotificationLog::class]])
+    ->dailyAt('03:45');
