@@ -44,6 +44,9 @@ return [
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'meal_scan_model' => env('MEAL_SCAN_MODEL', 'claude-haiku-5-5'),
+        // Off while the app hides the scanner: every call is paid, so the
+        // route answers 503 until this is turned on with the feature.
+        'meal_scan_enabled' => (bool) env('MEAL_SCAN_ENABLED', false),
     ],
 
 ];

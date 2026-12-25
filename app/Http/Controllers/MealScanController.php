@@ -25,6 +25,10 @@ class MealScanController extends Controller
             'image' => 'required|file|mimetypes:image/jpeg,image/png|max:4096',
         ]);
 
+        if (!config('services.anthropic.meal_scan_enabled')) {
+            return response()->json(['message' => 'Meal scanning is turned off.'], 503);
+        }
+
         if (empty(config('services.anthropic.key'))) {
             return response()->json(['message' => 'Meal scanning is not set up on this server.'], 503);
         }

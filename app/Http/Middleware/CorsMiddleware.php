@@ -17,7 +17,7 @@ class CorsMiddleware
     {
         $response = $next($request);
 
-        $allowedOrigins = env('CORS_ALLOWED_ORIGINS', env('APP_URL', '*'));
+        $allowedOrigins = (string) config('app.cors_allowed_origins', '*');
         $origin = $request->headers->get('Origin');
 
         if ($allowedOrigins === '*') {

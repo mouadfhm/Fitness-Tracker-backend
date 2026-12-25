@@ -17,7 +17,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->trustProxies(at: '*');
+        // Only proxies on private networks (nginx and anything in front of it on
+        // the Docker network) may say who the client is. With '*', a client
+        // reaching PHP directly could set X-Forwarded-For and choose the IP
+        // address that the login and reset limits count.
+        $middleware->trustProxies(at: [
+            '127.0.0.1',
+            '10.0.0.0/8',
+            '172.16.0.0/12',
+            '192.168.0.0/16',
+            '::1',
+            'fc00::/7',
+        ]);
 
         $middleware->alias([
             'role' => RoleMiddleware::class,
