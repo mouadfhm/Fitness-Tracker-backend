@@ -57,7 +57,7 @@
         </tr>
         <tr>
             <th>Technical data</th>
-            <td>Your IP address and basic request information, used to block repeated sign-in attempts and to keep the service secure. Your app language is sent with each request so we can reply in that language.</td>
+            <td>Your IP address and basic request information, used to block repeated sign-in attempts and to keep the service secure. Your app language is sent with each request so we can reply in that language, and we keep it with your account so notifications are written in it.</td>
         </tr>
     </table>
     <p class="muted" style="margin-top: 12px;">We do not collect your precise location, contacts, photos or data from Apple Health or Google Fit.</p>
@@ -68,7 +68,7 @@
     <p>Some things never leave your device and are never sent to us:</p>
     <ul>
         <li>Your profile picture, if you choose one.</li>
-        <li>Your theme and language preferences.</li>
+        <li>Your theme preference.</li>
         <li>Workout programs you export to a file, unless you choose to share that file yourself.</li>
         <li>Your sign-in token, which is kept in your device's secure storage (Keychain on iPhone, Keystore on Android).</li>
     </ul>
@@ -84,7 +84,7 @@
         <li>To send the reminders and achievement notifications you have turned on.</li>
         <li>To fix problems, prevent abuse and keep the service running.</li>
     </ul>
-    <p>Where the EU or UK GDPR applies, we rely on our contract with you (providing the app you signed up for) for the data the app needs to work, on your explicit consent for health and fitness data, which you give by entering it, and on our legitimate interest in keeping the service secure. You can withdraw consent at any time by deleting the data or your account.</p>
+    <p>Where the EU or UK GDPR applies, we rely on our contract with you (providing the app you signed up for) for the data the app needs to work, on your explicit consent for health and fitness data, which you give by ticking the box when you create your account (or when the app asks you after an update), and on our legitimate interest in keeping the service secure. You can withdraw consent at any time by deleting the data or your account; the app cannot keep your health and fitness logs without it.</p>
 </section>
 
 <section class="card" id="never">
@@ -127,8 +127,9 @@
     <h2><span class="num">8</span>How long we keep it</h2>
     <ul>
         <li>Your account and logs are kept for as long as you have an account.</li>
-        <li>When you delete your account, your profile, logs, workouts, achievements, device tokens and notification history are permanently deleted straight away. Server backups, if any, are overwritten in the normal course of operation.</li>
-        <li>Password reset codes expire after 30 minutes and are deleted once used. Sign-in attempt counters expire within an hour.</li>
+        <li>When you delete your account, your profile, logs, workouts, achievements, device tokens and notification history are permanently deleted straight away. Database backups are kept for 14 days, so deleted data is gone from them within 14 days.</li>
+        <li>The record of reminders we sent you, and whether you opened them, is kept for 180 days.</li>
+        <li>Password reset codes expire after 30 minutes and are deleted once used. Sign-in and reset attempt counters expire within a day.</li>
     </ul>
 </section>
 
@@ -146,7 +147,7 @@
 
 <section class="card" id="children">
     <h2><span class="num">10</span>Children</h2>
-    <p>Fitness Tracker is not meant for children under 13, and we do not knowingly collect data from them. In countries where a higher age applies (up to 16 in parts of the EU), users below that age need a parent's permission. If you think a child has given us data, contact us and we will delete it.</p>
+    <p>Fitness Tracker is not meant for anyone under 16. You must be at least 16 to create an account, and we do not knowingly collect data from anyone younger. If you think someone under 16 has given us data, contact us and we will delete it.</p>
 </section>
 
 <section class="card" id="changes">

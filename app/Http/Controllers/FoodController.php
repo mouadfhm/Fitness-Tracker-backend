@@ -10,6 +10,16 @@ use Illuminate\Support\Facades\Auth;
 class FoodController extends Controller
 {
     /**
+     * Per 100 g. Pure fat is 900 kcal, so anything above these is a typo.
+     */
+    private const MACRO_RULES = [
+        'calories' => 'numeric|min:0|max:1000',
+        'protein'  => 'numeric|min:0|max:100',
+        'carbs'    => 'numeric|min:0|max:100',
+        'fats'     => 'numeric|min:0|max:100',
+    ];
+
+    /**
      * The whole food list (~17k rows), downloaded by the app on start. Kept
      * small for slow networks: one name per food, in the request's language,
      * and macros rounded to one decimal (MySQL FLOAT columns otherwise come
@@ -22,10 +32,7 @@ class FoodController extends Controller
         $french = app()->getLocale() === 'fr';
 
         $query = Food::query()
-            ->where(function ($query) use ($userId) {
-                $query->where('added_by', $userId)
-                    ->orWhereNull('added_by');
-            })
+            ->visibleTo($userId)
             ->whereRaw("name REGEXP '[^0-9]'");
 
         if ($request->filled('name')) {
@@ -67,7 +74,7 @@ class FoodController extends Controller
     public function addFavorite(Request $request, int $foodId)
     {
         $user = Auth::user();
-        $food = Food::findOrFail($foodId);
+        $food = Food::visibleTo($user->id)->findOrFail($foodId);
 
         $favoriteFood = FavoriteFood::firstOrCreate(
             [
@@ -90,7 +97,7 @@ class FoodController extends Controller
     public function removeFavorite(Request $request, int $foodId)
     {
         $user = Auth::user();
-        $food = Food::findOrFail($foodId);
+        $food = Food::visibleTo($user->id)->findOrFail($foodId);
 
         $favoriteFood = FavoriteFood::where('food_id', $food->id)
             ->where('user_id', $user->id)
@@ -107,15 +114,13 @@ class FoodController extends Controller
     {
         $validatedData = $request->validate([
             'name'     => 'required|string|max:255',
-            'calories' => 'required|numeric',
-            'protein'  => 'required|numeric',
-            'carbs'    => 'required|numeric',
-            'fats'     => 'required|numeric',
+            'calories' => 'required|' . self::MACRO_RULES['calories'],
+            'protein'  => 'required|' . self::MACRO_RULES['protein'],
+            'carbs'    => 'required|' . self::MACRO_RULES['carbs'],
+            'fats'     => 'required|' . self::MACRO_RULES['fats'],
         ]);
 
-        $exists = Food::where('name', $validatedData['name'])->value('id');
-        
-        if (isset($exists)) {
+        if ($this->nameIsTaken($validatedData['name'], Auth::id())) {
             return response()->json(
                 ['message' => 'Food already exists.'],
                 400
@@ -132,10 +137,10 @@ class FoodController extends Controller
         ], 201);
     }
 
-    // Show details for a specific food item
+    // Show details for a specific food item: a shared one or the user's own.
     public function show($id)
     {
-        $food = Food::findOrFail($id);
+        $food = Food::visibleTo(Auth::id())->findOrFail($id);
         return response()->json($food);
     }
 
@@ -145,11 +150,15 @@ class FoodController extends Controller
         $food = Food::where('id', $id)->where('added_by', Auth::id())->firstOrFail();
         $validatedData = $request->validate([
             'name'     => 'sometimes|string|max:255',
-            'calories' => 'sometimes|numeric',
-            'protein'  => 'sometimes|numeric',
-            'carbs'    => 'sometimes|numeric',
-            'fats'     => 'sometimes|numeric',
+            'calories' => 'sometimes|' . self::MACRO_RULES['calories'],
+            'protein'  => 'sometimes|' . self::MACRO_RULES['protein'],
+            'carbs'    => 'sometimes|' . self::MACRO_RULES['carbs'],
+            'fats'     => 'sometimes|' . self::MACRO_RULES['fats'],
         ]);
+
+        if (isset($validatedData['name']) && $this->nameIsTaken($validatedData['name'], Auth::id(), $food->id)) {
+            return response()->json(['message' => 'Food already exists.'], 400);
+        }
 
         $food->update($validatedData);
 
@@ -168,5 +177,28 @@ class FoodController extends Controller
         return response()->json([
             'message' => 'Food item deleted successfully.'
         ]);
+    }
+
+    /**
+     * Whether this name is already one of the foods the user sees: a shared
+     * food under any of its names, or one of their own. Other users' custom
+     * foods don't count; names used to be unique across everybody, so the
+     * first person to add "Protein shake" blocked everyone else.
+     */
+    private function nameIsTaken(string $name, int $userId, ?int $exceptId = null): bool
+    {
+        return Food::query()
+            ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))
+            ->where(function ($query) use ($name, $userId) {
+                $query->where(function ($shared) use ($name) {
+                    $shared->whereNull('added_by')
+                        ->where(fn ($names) => $names->where('name', $name)
+                            ->orWhere('name_en', $name)
+                            ->orWhere('name_fr', $name));
+                })->orWhere(function ($own) use ($name, $userId) {
+                    $own->where('added_by', $userId)->where('name', $name);
+                });
+            })
+            ->exists();
     }
 }

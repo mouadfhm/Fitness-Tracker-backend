@@ -14,11 +14,19 @@ class NotificationController extends Controller
 
     public function saveDeviceToken(Request $request)
     {
-        $request->validate(['device_token' => 'required']);
+        $data = $request->validate(['device_token' => 'required|string|max:4096']);
+
+        // A phone's token belongs to whoever signed in on it last. Another
+        // account that used this phone before (and did not log out, or did
+        // so from an app version that never told the server) would otherwise
+        // keep sending its reminders here.
+        UserDevice::where('device_token', $data['device_token'])
+            ->where('user_id', '!=', Auth::id())
+            ->delete();
 
         UserDevice::updateOrCreate(
             ['user_id' => Auth::id()],
-            ['device_token' => $request->device_token]
+            ['device_token' => $data['device_token']]
         );
 
         $this->storeReportedTimezone(Auth::id(), $request->input('timezone'));

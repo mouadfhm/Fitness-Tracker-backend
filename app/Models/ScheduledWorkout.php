@@ -17,14 +17,14 @@ class ScheduledWorkout extends Model
      */
     public const UNNAMED = 'Your workout';
 
-    protected $fillable = ['user_id', 'workout_id', 'scheduled_at', 'reminded_at'];
+    protected $fillable = ['user_id', 'workout_id', 'weekly_cycle_plan_id', 'scheduled_at', 'reminded_at'];
 
     /**
      * Kept out of the JSON so the three endpoints in ScheduledWorkoutController
      * return exactly what they returned before this column existed. It is
      * bookkeeping for the reminder command and means nothing to the app.
      */
-    protected $hidden = ['reminded_at'];
+    protected $hidden = ['reminded_at', 'weekly_cycle_plan_id'];
 
     /**
      * Deliberately no cast on `scheduled_at`.
@@ -58,7 +58,15 @@ class ScheduledWorkout extends Model
      */
     public function displayName(): string
     {
-        $name = trim((string) ($this->workout->name ?? ''));
+        // Only ever the user's own workout. Sessions used to accept any id, so
+        // an old row could point at someone else's, and its name must not go
+        // out in this user's notification.
+        $workout = $this->workout;
+        if ($workout && (int) $workout->user_id !== (int) $this->user_id) {
+            return self::UNNAMED;
+        }
+
+        $name = trim((string) ($workout->name ?? ''));
 
         return $name === '' ? self::UNNAMED : $name;
     }
